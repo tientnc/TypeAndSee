@@ -1,0 +1,60 @@
+name: Refresh and publish movie catalogue
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install catalogue builder dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'onnxruntime>=1.20,<2' 'tokenizers>=0.21,<1' 'mwparserfromhell==0.7.2'
+      - name: Download the pinned MiniLM encoder
+        env:
+          MODEL_URL: https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9
+        run: |
+          mkdir -p /tmp/typeandsee-movie-encoder/onnx
+          curl -fsSL --retry 3 "$MODEL_URL/tokenizer.json" -o /tmp/typeandsee-movie-encoder/tokenizer.json
+          curl -fsSL --retry 3 "$MODEL_URL/onnx/model_quantized.onnx" -o /tmp/typeandsee-movie-encoder/onnx/model_quantized.onnx
+      - name: Prepare and refresh the static site
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          mkdir _site
+          cp index.html .nojekyll _site/
+          cp -R web _site/web
+          python scripts/refresh_movie_catalogue.py --data-dir _site/web/movies/data
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

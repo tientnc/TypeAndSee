@@ -30,8 +30,18 @@ export class MovieProjector {
       const elapsed = Math.min((now - (this.previousFrame || now)) / 1000, .05);
       this.previousFrame = now;
       if (this.autoRotate && !this.drag) this.rotation.y += elapsed * .075;
-      this.center = this.center.map((value, axis) => value + (this.target[axis] - value) * (this.reducedMotion ? 1 : .1));
-      this.draw(now);
+      this.center = this.center.map((value, axis) => {
+        const delta = this.target[axis] - value;
+        return this.reducedMotion || Math.abs(delta) < .001 ? this.target[axis] : value + delta * .1;
+      });
+      const view = [this.rotation.x, this.rotation.y, this.distance, ...this.center, this.focused];
+      const pulsing = this.focused && !this.reducedMotion && now - this.pulseStarted < 1800;
+      if (this.dirty || pulsing || this.wasPulsing || view.some((value, i) => value !== this.lastView[i])) {
+        this.draw(now);
+        this.dirty = false;
+        this.lastView = view;
+      }
+      this.wasPulsing = pulsing;
       this.animation = requestAnimationFrame(this.frame);
     };
     this.animation = requestAnimationFrame(this.frame);
@@ -45,6 +55,7 @@ export class MovieProjector {
     this.canvas.width = Math.round(rect.width * ratio);
     this.canvas.height = Math.round(rect.height * ratio);
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.dirty = true;
   }
 
   project(point) {
@@ -111,6 +122,7 @@ export class MovieProjector {
         label
       });
     }
+    this.dirty = true;
   }
 
   draw(now) {
@@ -166,8 +178,8 @@ export class MovieProjector {
       ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
-      if (point.movie.id === this.focused) {
-        const pulse = this.reducedMotion ? 0 : ((now - this.pulseStarted) % 1800) / 1800;
+      if (point.movie.id === this.focused && !this.reducedMotion && now - this.pulseStarted < 1800) {
+        const pulse = (now - this.pulseStarted) / 1800;
         ctx.strokeStyle = color;
         ctx.globalAlpha = .65 * (1 - pulse);
         ctx.lineWidth = 1;

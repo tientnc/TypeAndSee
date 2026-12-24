@@ -70,7 +70,7 @@ button:disabled {
 
 .workspace {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 380px minmax(0, 1fr);
   height: 100svh;
   overflow: hidden
 }
@@ -227,10 +227,10 @@ input::placeholder {
 
 .option {
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 11px 8px;
+  padding: 6px 8px;
   text-align: left;
   background: none;
   border: 0;
@@ -243,10 +243,16 @@ input::placeholder {
   font-weight: 500
 }
 
-.option span {
-  font-size: 10px;
-  color: var(--muted);
-  flex-shrink: 0
+.option-info,
+.history-title {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere
+}
+
+.option .film-meta {
+  margin-top: 0
 }
 
 .option:hover,
@@ -385,13 +391,23 @@ details p {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px
 }
 
-.history-row>span {
-  grid-column: 1/-1;
+.history-row .movie-cover {
+  grid-row: span 2
+}
+
+.history-title {
+  grid-column: 2/-1;
   font-size: 12px
+}
+
+.history-title span {
+  color: var(--muted);
+  font-size: 10px
 }
 
 .history-row select {
@@ -452,38 +468,79 @@ details p {
 }
 
 .card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
   padding: 15px 0;
   border-bottom: 1px solid var(--line)
 }
 
-.poster {
-  display: flex;
-  gap: 10px;
-  width: 100%;
+.cover-button,
+.card-title {
   border: 0;
   background: none;
   color: var(--text);
   padding: 0;
-  text-align: left;
-  align-items: baseline
+  text-align: left
 }
 
-.poster h3 {
-  font-size: 13px;
-  font-weight: 500;
-  margin: 0;
-  flex: 1;
-  line-height: 1.5
+.card h3 {
+  font-size: 14px;
+  line-height: 1.35;
+  margin: 0
 }
 
-.poster-year {
-  font-size: 10px;
-  color: var(--muted);
-  order: 2
+.card-title {
+  font-weight: 600;
+  overflow-wrap: anywhere
 }
 
-.poster:hover h3 {
+.card-title:hover {
   color: var(--mint)
+}
+
+.movie-cover {
+  --cover-width: 35px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: var(--cover-width);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid hsl(var(--cover-hue) 30% 55% / .45);
+  border-radius: 5px;
+  color: hsl(var(--cover-hue) 55% 85%);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / .05) 11px 12px),
+    linear-gradient(155deg, hsl(var(--cover-hue) 47% 29%), hsl(var(--cover-hue) 34% 12%))
+}
+
+.cover-initial {
+  font: 600 calc(var(--cover-width) * .52) 'Space Grotesk', sans-serif
+}
+
+.movie-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #101820;
+  opacity: 0
+}
+
+.movie-cover img.loaded {
+  opacity: 1
+}
+
+.cover-card {
+  --cover-width: 62px
+}
+
+.cover-detail {
+  --cover-width: clamp(68px, 18vw, 110px)
 }
 
 .film-meta {
@@ -514,17 +571,6 @@ details p {
 
 .card-actions button:hover {
   color: var(--mint)
-}
-
-.card:before {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--mint);
-  float: left;
-  margin: 7px 9px 0 -14px
 }
 
 .empty {
@@ -774,7 +820,8 @@ dialog::backdrop {
 }
 
 .close-dialog {
-  float: right;
+  display: block;
+  margin: 0 0 12px auto;
   padding: 6px 10px;
   background: none;
   border: 1px solid #395164;
@@ -784,20 +831,26 @@ dialog::backdrop {
 }
 
 dialog h2 {
-  font-size: 29px;
-  margin-top: 13px
+  font-size: clamp(20px, 5vw, 29px);
+  margin: 0;
+  overflow-wrap: anywhere
+}
+
+.detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px
+}
+
+.artwork-credit {
+  overflow-wrap: anywhere
 }
 
 dialog p {
   font-size: 12px;
   color: #a5b8c8;
   line-height: 1.8
-}
-
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: var(--muted)
 }
 
 .film-actions {
@@ -929,7 +982,7 @@ dialog p {
   }
 
   footer {
-    display: none
+    padding: 8px 20px
   }
 
   #activity {

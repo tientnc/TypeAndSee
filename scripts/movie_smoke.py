@@ -32,6 +32,17 @@ def main():
         count = browser.evaluate("(async () => { window.movieApp = await import('./movies/app.js'); window.movieEngine = await movieApp.ready; return movieEngine.movies.length; })()", await_promise=True)
         assert count > 1000, count
         print('Loaded movie catalogue', count, flush=True)
+        assert browser.evaluate("movieEngine.findTitles('Sinners').some(movie => movie.title === 'Sinners' && movie.year === 2025 && movie.source === 'wikipedia-refresh')")
+        browser.evaluate("""(() => {
+            const input = document.getElementById('film-search');
+            input.value = '12 Angry Men';
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+        })()""")
+        browser.wait("document.querySelector('.option img.loaded')?.naturalWidth > 0", timeout=30)
+        assert browser.evaluate("document.querySelector('.option img.loaded').src.includes('wikimedia.org')")
+        browser.evaluate("document.querySelector('.option img.loaded').dispatchEvent(new Event('error'))")
+        assert browser.evaluate("!document.querySelector('.option img.loaded') && Boolean(document.querySelector('.option .cover-initial'))")
+        report['checks']['new_release_and_covers'] = 'passed'
         browser.evaluate("document.getElementById('film-search').value='Arrival'; document.getElementById('film-search').dispatchEvent(new Event('input', {bubbles:true}));")
         assert browser.evaluate("document.querySelectorAll('.option').length") > 0
         browser.evaluate("[...document.querySelectorAll('.option')].find(item => item.textContent.includes('2016')).click()")

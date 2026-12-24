@@ -12,9 +12,9 @@ History is saved in local browser storage. It is not sent to Letterboxd or a ser
 
 ## Retrieval and ranking
 
-The catalogue has 1,809 films. Its older records are selected from the CMU Movie Summary Corpus. Another 103 supplemental titles extend it through 2024. Original source links and data licenses appear in the app and in `catalogue/README.md`.
+The base catalogue contains 1,809 films, including 103 supplemental titles alongside the selections from the CMU Movie Summary Corpus. The refresh adds films from Wikipedia's yearly film categories beginning in 2024 and includes their linked article leads, genres, runtimes, and directors where available. The catalogue count and most recent refresh date appear on the map. Original source links and data licenses appear in the app and in `catalogue/README.md`.
 
-Each normalized 384-dimensional vector encodes the title, grouped genres, detailed genre tags, and plot or premise text. Up to eight diverse favorite-film anchors retrieve vector neighbors. Verified shared directors add candidates. A ranker combines plot similarity, shared genres and directors, an optional request embedding, and penalties for similarity to disliked films. Hard filters exclude seen titles and enforce genre, year, watchlist, and known-runtime constraints. A final diversity pass reduces repetitive suggestions.
+Each normalized 384-dimensional vector encodes the title, grouped genres, detailed genre tags, and plot, premise, or article lead. Up to eight diverse favorite-film anchors retrieve vector neighbors. Shared directors add candidates. A ranker combines synopsis similarity, shared genres and directors, an optional request embedding, and penalties for similarity to disliked films. Hard filters exclude seen titles and enforce genre, year, watchlist, and known-runtime constraints. A final diversity pass reduces repetitive suggestions.
 
 An optional description can express a mood. Its first use downloads a quantized text model. Simple requests such as `under 120 minutes`, `before 2000`, and `no horror` also produce explicit filters, shown in the trace. Other language contributes to semantic similarity; it is not guaranteed to become a hard constraint. Use the controls for explicit constraints.
 
@@ -49,8 +49,12 @@ The original image demo remains at `web/images/`, and the separate Python image 
 
 The recorded demo run in `catalogue/evaluation-results.json` measured mean Recall@12 of 0.493 and NDCG@12 of 0.483 across five labeled queries. The box-office baseline had Recall@12 of 0. Retrieval and reranking took roughly 5-10 ms per query on the test machine, excluding initial loading.
 
-## Catalogue size
+## Catalogue refresh
 
-The 1,809-film catalogue is a demo selection. Its metadata and embeddings total about 6.3 MB, including 2.8 MB of raw vectors. The underlying source archive has 42,306 plot summaries and 81,741 metadata records. Many metadata records lack a plot. The 103 original supplemental premises extend coverage through 2024.
+The included GitHub Actions workflow refreshes the catalogue on pushes to `main`, on manual runs, and daily at 09:23 UTC. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** to publish the refreshed site. The workflow builds and uploads the site as a Pages artifact. A failed refresh leaves the previous deployment available.
 
-A 384-dimensional float32 embedding uses 1,536 bytes per film. Vectors for 100,000 films would require about 154 MB before metadata and index overhead. Larger catalogues are feasible. A broader source, incremental downloads, and an efficient retrieval index would help keep initial browser loading responsive.
+New films appear after Wikipedia adds them to a supported year category and provides a usable article lead. Release dates and coverage depend on Wikipedia. The refresh keeps existing film IDs so saved history and Letterboxd matches continue to work. It embeds only added records and updates the 3D projection for the expanded catalogue.
+
+Search, history, recommendations, and film details show licensed Wikimedia Commons artwork where available. Details link to each file and display its credit and license. Titles with missing or unavailable artwork have a typographic cover.
+
+Each 384-dimensional float32 embedding uses 1,536 bytes. The browser downloads the static catalogue and vectors when the movie app opens. Covers load as they enter view.

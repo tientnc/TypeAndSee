@@ -2,7 +2,7 @@ const ORAMA = 'https://cdn.jsdelivr.net/npm/@orama/orama@3.1.18/+esm';
 
 export function normalizedTitle(value) {
   const movedArticle = String(value).replace(/^(.*),\s*(The|An|A)$/i, '$2 $1');
-  return movedArticle.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return movedArticle.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 export function cosine(a, b) {
@@ -127,7 +127,7 @@ export function parseRequest(text, filters) {
   const under = text.match(/(?:under|less than|shorter than)\s+(\d{2,3})\s*(?:minutes|mins|minute|min)\b/i);
   if (under) result.runtime = Math.min(result.runtime || Infinity, Number(under[1]) - 1);
   const before = text.match(/before\s+(19\d{2}|20\d{2})\b/i);
-  if (before) result.maxYear = Math.min(result.maxYear || 2026, Number(before[1]) - 1);
+  if (before) result.maxYear = Math.min(result.maxYear || Infinity, Number(before[1]) - 1);
   const after = text.match(/after\s+(19\d{2}|20\d{2})\b/i);
   if (after) result.minYear = Math.max(result.minYear || 1900, Number(after[1]) + 1);
   for (const [word, genre] of [

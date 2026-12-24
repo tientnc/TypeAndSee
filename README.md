@@ -8,7 +8,7 @@
 
 *Your films glow yellow. Suggestions glow mint. Drag to rotate the 3D movie space, zoom in, and select a dot to explore.*
 
-Import a Letterboxd CSV, manage watched films, or add a mood and runtime limit. Source-linked matching evidence explains each recommendation. Film history stays in your browser. No account or API key is needed.
+Import a Letterboxd CSV, manage watched films, or add a mood and runtime limit. Search and suggestions show movie covers alongside titles. The catalogue includes recent releases, and film details link to their sources. Film history stays in your browser. No account or API key is needed.
 
 ```bash
 python3 -m http.server 8000 --directory web

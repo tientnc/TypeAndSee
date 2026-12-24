@@ -12,6 +12,8 @@ export let space;
 
 const $ = id => document.getElementById(id);
 const STORAGE = 'typeandsee-movies-v1';
+const MIN_YEAR = 1900;
+const MAX_YEAR = new Date().getFullYear();
 let engine, profile = {},
   lastResult, focusedOption = -1,
   titleOptions = [];
@@ -33,7 +35,29 @@ function element(tag, text, className) {
 }
 
 function shortMetadata(movie) {
-  return `${movie.year}${movie.runtime ? ` / ${movie.runtime} min` : ''} / ${movie.genres.slice(0, 2).join(', ')}`;
+  return [movie.year, movie.runtime && `${movie.runtime} min`, movie.genres.slice(0, 2).join(', ')]
+    .filter(Boolean).join(' · ');
+}
+
+function movieCover(movie, size) {
+  const cover = element('span', undefined, `movie-cover cover-${size}`);
+  cover.setAttribute('aria-hidden', 'true');
+  const palette = [...movie.id].reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
+  cover.style.setProperty('--cover-hue', palette);
+  const initial = movie.title.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() || '•';
+  cover.append(element('span', initial, 'cover-initial'));
+  if (movie.artwork) {
+    const image = element('img');
+    image.alt = '';
+    image.loading = size === 'detail' ? 'eager' : 'lazy';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('load', () => image.classList.add('loaded'), { once: true });
+    image.addEventListener('error', () => image.remove(), { once: true });
+    image.src = movie.artwork.url;
+    cover.append(image);
+  }
+  return cover;
 }
 
 function modelRequest(type, input, onProgress) {
@@ -162,7 +186,9 @@ function renderHistory() {
   for (const [id, entry] of entries.slice(0, 100)) {
     const movie = engine.byId.get(id),
       row = element('div', undefined, 'history-row');
-    row.append(element('span', `${movie.title} (${movie.year})${entry.rating ? ` / ${entry.rating}/5` : ''}`));
+    const summary = element('div', undefined, 'history-title');
+    summary.append(element('strong', movie.title), element('span', `${movie.year}${entry.rating ? ` · ${entry.rating}/5` : ''}`));
+    row.append(movieCover(movie, 'small'), summary);
     const select = document.createElement('select');
     select.setAttribute('aria-label', `Your preference for ${movie.title}`);
     for (const [value, label] of [
@@ -216,13 +242,16 @@ function renderOptions() {
   }
   $('film-options').hidden = false;
   $('film-search').setAttribute('aria-expanded', 'true');
-  if (!titleOptions.length) $('film-options').append(element('p', 'No title match in this starter catalogue. Try another film or a shorter title.', 'muted'));
+  if (!titleOptions.length) $('film-options').append(element('p', 'No matching films. Try another title or a shorter search.', 'muted'));
   for (const [index, movie] of titleOptions.entries()) {
     const button = element('button', undefined, 'option');
     button.type = 'button';
     button.id = `film-option-${index}`;
     button.setAttribute('role', 'option');
-    button.append(element('strong', movie.title), element('span', `${movie.year}${profile[movie.id]?.status ? ' / in your history' : ''}`));
+    button.setAttribute('aria-selected', 'false');
+    const info = element('span', undefined, 'option-info');
+    info.append(element('strong', movie.title), element('span', `${shortMetadata(movie)}${profile[movie.id]?.status ? ' · In your list' : ''}`, 'film-meta'));
+    button.append(movieCover(movie, 'small'), info);
     button.addEventListener('click', () => chooseTitle(index));
     $('film-options').append(button);
   }
@@ -240,7 +269,9 @@ function chooseTitle(index) {
 function filters() {
   const minYear = Number($('min-year').value) || null,
     maxYear = Number($('max-year').value) || null;
-  if ((minYear && (!Number.isInteger(minYear) || minYear < 1900 || minYear > 2026)) || (maxYear && (!Number.isInteger(maxYear) || maxYear < 1900 || maxYear > 2026)) || (minYear && maxYear && minYear > maxYear)) throw new Error('Choose a valid year range between 1900 and 2026.');
+  if ([minYear, maxYear].some(year => year && (!Number.isInteger(year) || year < MIN_YEAR || year > MAX_YEAR)) || (minYear && maxYear && minYear > maxYear)) {
+    throw new Error(`Choose a valid year range between ${MIN_YEAR} and ${MAX_YEAR}.`);
+  }
   return {
     genre: $('genre').value,
     runtime: Number($('runtime').value) || null,
@@ -316,12 +347,18 @@ function renderResults() {
     const movie = item.movie,
       card = element('article', undefined, 'card');
     card.dataset.movieId = movie.id;
-    const poster = element('button', undefined, 'poster');
-    poster.type = 'button';
-    poster.setAttribute('aria-label', `Details and sources for ${movie.title}`);
-    poster.append(element('span', String(movie.year), 'poster-year'), element('h3', movie.title));
-    poster.addEventListener('click', () => space.focus(movie.id));
+    const coverButton = element('button', undefined, 'cover-button');
+    coverButton.type = 'button';
+    coverButton.setAttribute('aria-label', `Show ${movie.title} on the map`);
+    coverButton.append(movieCover(movie, 'card'));
+    coverButton.addEventListener('click', () => space.focus(movie.id));
     const body = element('div', undefined, 'card-body');
+    const heading = element('h3');
+    const title = element('button', movie.title, 'card-title');
+    title.type = 'button';
+    title.addEventListener('click', () => space.focus(movie.id));
+    heading.append(title);
+    body.append(heading);
     body.append(element('div', shortMetadata(movie), 'film-meta'));
     body.append(element('p', item.reasons.slice(0, 2).join(' '), 'match-reason'));
     const actions = element('div', undefined, 'card-actions');
@@ -333,7 +370,7 @@ function renderResults() {
     why.addEventListener('click', () => openFilm(movie.id));
     actions.append(seen, why);
     body.append(actions);
-    card.append(poster, body);
+    card.append(coverButton, body);
     $('cards').append(card);
   }
   renderMap();
@@ -374,12 +411,27 @@ function sourceLink(movie, text = 'View source record') {
 function openFilm(id) {
   const movie = engine.byId.get(id);
   if (!movie) return;
-  const result = lastResult.results.find(item => item.movie.id === id);
-  $('film-detail').replaceChildren(element('p', String(movie.year), 'eyebrow'), element('h2', movie.title), element('p', shortMetadata(movie)));
+  const result = lastResult?.results.find(item => item.movie.id === id);
+  const heading = element('div', undefined, 'detail-heading');
+  const info = element('div');
+  const title = element('h2', movie.title);
+  title.id = 'film-dialog-title';
+  info.append(title, element('p', shortMetadata(movie)));
+  if (movie.directors?.length) info.append(element('p', movie.directors.join(', ')));
+  heading.append(movieCover(movie, 'detail'), info);
+  $('film-detail').replaceChildren(heading);
   if (result) $('film-detail').append(element('p', result.reasons.join(' ')));
   const synopsis = element('details');
-  synopsis.append(element('summary', 'Plot excerpt (may contain spoilers)'), element('p', movie.synopsis));
+  const synopsisLabel = movie.source === 'wikipedia-refresh' ? 'Film overview' : 'Plot excerpt';
+  synopsis.append(element('summary', `${synopsisLabel} (may contain spoilers)`), element('p', movie.synopsis));
   $('film-detail').append(synopsis, sourceLink(movie));
+  if (movie.artwork) {
+    const { credit, license } = movie.artwork;
+    const artworkCredit = element('p', undefined, 'artwork-credit');
+    artworkCredit.append(sourceLink(movie.artwork, 'Artwork on Wikimedia Commons'),
+      ` · ${[credit, license].filter(Boolean).join(' · ')}`);
+    $('film-detail').append(artworkCredit);
+  }
   $('film-actions').replaceChildren();
   for (const [mode, label] of [
       ['liked', 'I liked it'],
@@ -476,7 +528,8 @@ async function boot() {
       $('genre').append(option);
     }
     $('catalogue-count').textContent = `${engine.movies.length.toLocaleString()} films in this catalogue`;
-    $('coverage').textContent = `A starter catalogue of ${engine.movies.length.toLocaleString()} films, including ${metadata.modernCount} newer titles through 2024. Plot excerpts can contain spoilers; source links and dataset licenses are provided.`;
+    const refresh = metadata.refreshedAt ? `Wikipedia refresh: ${metadata.refreshedAt}.` : '';
+    $('coverage').textContent = `Coverage through ${Math.max(...engine.movies.map(movie => movie.year))}. ${refresh} Film details link to their sources.`;
     renderProfile();
     if ($('film-search').value.trim()) renderOptions();
     // Avoid awaiting updateRecommendations here: it waits for the exported ready promise.
@@ -493,10 +546,15 @@ $('film-search').addEventListener('input', () => {
 });
 $('film-search').addEventListener('keydown', event => {
   if (event.key === 'Escape') closeOptions();
-  if (['ArrowDown', 'ArrowUp'].includes(event.key) && titleOptions.length) {
+  if (['ArrowDown', 'ArrowUp'].includes(event.key) && titleOptions.length && !$('film-options').hidden) {
     event.preventDefault();
     focusedOption = focusedOption < 0 ? (event.key === 'ArrowDown' ? 0 : titleOptions.length - 1) : (focusedOption + (event.key === 'ArrowDown' ? 1 : -1) + titleOptions.length) % titleOptions.length;
-    document.querySelectorAll('.option').forEach((option, index) => option.classList.toggle('focused', index === focusedOption));
+    document.querySelectorAll('.option').forEach((option, index) => {
+      const selected = index === focusedOption;
+      option.classList.toggle('focused', selected);
+      option.setAttribute('aria-selected', String(selected));
+      if (selected) option.scrollIntoView({ block: 'nearest' });
+    });
     $('film-search').setAttribute('aria-activedescendant', `film-option-${focusedOption}`);
   }
   if (event.key === 'Enter' && titleOptions.length && !$('film-options').hidden) {
@@ -513,6 +571,11 @@ $('recommend-form').addEventListener('submit', event => {
   updateRecommendations().catch(() => {});
 });
 for (const id of ['genre', 'runtime', 'min-year', 'max-year', 'watchlist-only']) $(id).addEventListener('change', () => updateRecommendations().catch(() => {}));
+for (const id of ['min-year', 'max-year']) {
+  $(id).min = MIN_YEAR;
+  $(id).max = MAX_YEAR;
+}
+$('max-year').placeholder = MAX_YEAR;
 for (const panel of ['add', 'list', 'suggestions']) {
   $(`tab-${panel}`).addEventListener('click', () => showPanel(panel));
 }
