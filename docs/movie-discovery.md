@@ -18,7 +18,7 @@ Each normalized 384-dimensional vector encodes the title, grouped genres, detail
 
 An optional description can express a mood. Its first use downloads a quantized text model. Simple requests such as `under 120 minutes`, `before 2000`, and `no horror` also produce explicit filters, shown in the trace. Other language contributes to semantic similarity; it is not guaranteed to become a hard constraint. Use the controls for explicit constraints.
 
-The main view is a perspective 3D PCA projection with drag rotation, zoom, optional auto rotation, and clickable dots. Add a title in the sidebar to highlight its dot in yellow. Open Suggestions to highlight retrieved films in mint. The sidebar also holds your saved list, CSV import, and filters. Projection changes distances. Recommendations use the original vectors.
+The main view is a perspective 3D PCA projection on a white canvas with red, green, and blue axes. Auto rotation starts on unless the browser requests reduced motion. It pauses while dragging or hovering over a film. Use the map controls to stop rotation, zoom, or reset the view. Add a title to highlight its dot in amber, or open Suggestions to see recommendations in green. Projection changes distances. Recommendations use the original vectors.
 
 ## Explanations and tracing
 

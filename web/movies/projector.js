@@ -1,5 +1,12 @@
 // A perspective camera projects three PCA coordinates onto a canvas.
 // Ranking remains in the original embedding space.
+const AXES = [
+  { end: [1.2, 0, 0], color: '#b63845' },
+  { end: [0, 1.2, 0], color: '#247354' },
+  { end: [0, 0, 1.2], color: '#3b60bb' }
+];
+const POINT_COLORS = ['#3e648a52', '#3e648a76', '#3e648aa8'];
+
 export class MovieProjector {
   constructor(canvas, movies, onSelect) {
     this.canvas = canvas;
@@ -19,8 +26,8 @@ export class MovieProjector {
     this.distance = 3.4;
     this.center = [0, 0, 0];
     this.target = [0, 0, 0];
-    this.autoRotate = false;
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.autoRotate = !this.reducedMotion;
     this.screenPoints = [];
     this.bindControls();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -29,7 +36,7 @@ export class MovieProjector {
     this.frame = now => {
       const elapsed = Math.min((now - (this.previousFrame || now)) / 1000, .05);
       this.previousFrame = now;
-      if (this.autoRotate && !this.drag) this.rotation.y += elapsed * .075;
+      if (this.autoRotate && !this.drag && this.tooltip.hidden) this.rotation.y += elapsed * .075;
       this.center = this.center.map((value, axis) => {
         const delta = this.target[axis] - value;
         return this.reducedMotion || Math.abs(delta) < .001 ? this.target[axis] : value + delta * .1;
@@ -51,6 +58,7 @@ export class MovieProjector {
     const rect = this.canvas.getBoundingClientRect();
     this.width = rect.width;
     this.height = rect.height;
+    this.focalLength = 1.15 * Math.max(1, Math.min(this.width - 32, this.height - 112));
     const ratio = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(rect.width * ratio);
     this.canvas.height = Math.round(rect.height * ratio);
@@ -66,7 +74,7 @@ export class MovieProjector {
     const away = -x * Math.sin(yaw) + z * Math.cos(yaw);
     const vertical = y * Math.cos(pitch) - away * Math.sin(pitch);
     const depth = this.distance - (y * Math.sin(pitch) + away * Math.cos(pitch));
-    const scale = Math.min(this.width, this.height) * 1.15 / Math.max(.15, depth);
+    const scale = this.focalLength / Math.max(.15, depth);
     return {
       x: this.width / 2 + horizontal * scale,
       y: this.height * .49 - vertical * scale,
@@ -129,8 +137,9 @@ export class MovieProjector {
     const ctx = this.context;
     ctx.clearRect(0, 0, this.width, this.height);
     // A faint floor gives rotation and depth a stable visual reference.
-    ctx.strokeStyle = '#28435833';
-    ctx.lineWidth = .6;
+    ctx.strokeStyle = '#dce5ef';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
     for (let step = -4; step <= 4; step++) {
       for (const line of [
           [
@@ -143,16 +152,17 @@ export class MovieProjector {
           ]
         ]) {
         const [a, b] = line.map(point => this.project(point));
-        ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
-        ctx.stroke();
       }
     }
+    ctx.stroke();
     this.screenPoints = this.movies.map(movie => ({
       movie,
       ...this.project(movie.projection)
-    })).sort((a, b) => b.depth - a.depth);
+    }));
+    // Batch the ordinary dots by depth so continuous rotation needs only three fills.
+    const dots = POINT_COLORS.map(() => new Path2D());
     const highlighted = [];
     for (const point of this.screenPoints) {
       if (point.depth <= .15) continue;
@@ -160,24 +170,29 @@ export class MovieProjector {
         highlighted.push(point);
         continue;
       }
-      const opacity = Math.max(.18, Math.min(.75, 1.6 / point.depth));
-      ctx.fillStyle = `rgba(91,145,178,${opacity})`;
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, Math.max(.8, Math.min(2.5, point.scale * .008)), 0, Math.PI * 2);
-      ctx.fill();
+      const path = dots[point.depth > this.distance + .45 ? 0 : point.depth > this.distance - .45 ? 1 : 2];
+      const radius = Math.max(.9, Math.min(2.5, point.scale * .008));
+      path.moveTo(point.x + radius, point.y);
+      path.arc(point.x, point.y, radius, 0, Math.PI * 2);
     }
+    for (const [index, path] of dots.entries()) {
+      ctx.fillStyle = POINT_COLORS[index];
+      ctx.fill(path);
+    }
+    this.drawAxes(ctx);
+    highlighted.sort((a, b) => b.depth - a.depth);
     for (const point of highlighted) {
       const selected = this.selected.has(point.movie.id);
       const recommended = this.showSuggestions && this.suggestions.has(point.movie.id);
-      const color = selected ? '#f3c66b' : recommended ? '#8aebc5' : '#e3edf5';
-      const radius = selected ? 4.4 : 3.5;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 14;
+      const color = selected ? '#a66508' : recommended ? '#08745f' : '#233149';
+      const radius = selected ? 5 : 4;
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
       ctx.fill();
-      ctx.shadowBlur = 0;
       if (point.movie.id === this.focused && !this.reducedMotion && now - this.pulseStarted < 1800) {
         const pulse = (now - this.pulseStarted) / 1800;
         ctx.strokeStyle = color;
@@ -189,7 +204,7 @@ export class MovieProjector {
         ctx.globalAlpha = 1;
       }
     }
-    const positions = new Map(this.screenPoints.map(point => [point.movie.id, point]));
+    const positions = new Map(highlighted.map(point => [point.movie.id, point]));
     const occupied = [];
     for (const {
         id,
@@ -197,6 +212,10 @@ export class MovieProjector {
       }
       of this.labelNodes || []) {
       const point = positions.get(id);
+      if (!point) {
+        label.hidden = true;
+        continue;
+      }
       const x = point.x + 10,
         y = point.y - 20;
       const collides = occupied.some(rect => Math.abs(rect.x - x) < 155 && Math.abs(rect.y - y) < 28);
@@ -208,6 +227,37 @@ export class MovieProjector {
           y
         });
       }
+    }
+  }
+
+  drawAxes(ctx) {
+    const origin = this.project([0, 0, 0]);
+    ctx.lineJoin = 'round';
+    for (const { end, color } of AXES) {
+      const negative = this.project(end.map(value => -value));
+      const positive = this.project(end);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(negative.x, negative.y);
+      ctx.lineTo(origin.x, origin.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(origin.x, origin.y);
+      ctx.lineTo(positive.x, positive.y);
+      const dx = positive.x - origin.x;
+      const dy = positive.y - origin.y;
+      const length = Math.hypot(dx, dy);
+      if (length > 12 && positive.depth > .15) {
+        const x = 8 * dx / length;
+        const y = 8 * dy / length;
+        ctx.moveTo(positive.x - x - y / 2, positive.y - y + x / 2);
+        ctx.lineTo(positive.x, positive.y);
+        ctx.lineTo(positive.x - x + y / 2, positive.y - y - x / 2);
+      }
+      ctx.stroke();
     }
   }
 
@@ -268,6 +318,7 @@ export class MovieProjector {
     });
     this.canvas.addEventListener('pointercancel', () => {
       this.drag = null;
+      this.tooltip.hidden = true;
     });
     this.canvas.addEventListener('pointerleave', () => {
       this.tooltip.hidden = true;

@@ -118,6 +118,29 @@ def main():
         assert browser.evaluate("movieApp.space.screenPoints.length") == count
         assert browser.evaluate("movieApp.space.selected.size") == 5
         assert browser.evaluate("!movieApp.space.showSuggestions")
+        assert browser.evaluate("movieApp.space.autoRotate && document.getElementById('rotate-space').getAttribute('aria-pressed') === 'true'")
+        rotation = browser.evaluate('movieApp.space.rotation.y')
+        browser.wait(f'movieApp.space.rotation.y > {rotation}', timeout=5)
+        browser.evaluate("document.getElementById('rotate-space').click()")
+        assert browser.evaluate("!movieApp.space.autoRotate && document.getElementById('rotate-space').getAttribute('aria-pressed') === 'false'")
+        assert browser.evaluate("getComputedStyle(document.querySelector('.space')).backgroundColor === 'rgb(255, 255, 255)'")
+        assert browser.evaluate("""(() => {
+            const { space } = movieApp;
+            const ctx = space.context;
+            const stroke = ctx.stroke;
+            const colors = new Set();
+            ctx.stroke = function (...args) {
+              colors.add(this.strokeStyle);
+              return stroke.apply(this, args);
+            };
+            try {
+              space.draw(performance.now());
+            } finally {
+              ctx.stroke = stroke;
+            }
+            return ['#b63845', '#247354', '#3b60bb'].every(color => colors.has(color));
+        })()""")
+        report['checks']['light_map_axes_and_auto_rotation'] = 'passed'
         browser.evaluate("document.getElementById('tab-suggestions').click()")
         assert browser.evaluate("movieApp.space.showSuggestions && !document.getElementById('panel-suggestions').hidden")
         browser.evaluate("movieApp.space.focus(movieApp.snapshot().results[0].id)")

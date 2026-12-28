@@ -6,7 +6,7 @@
 
 ![Movie recommendations in TypeAndSee](docs/movie-demo.png)
 
-*Your films glow yellow. Suggestions glow mint. Drag to rotate the 3D movie space, zoom in, and select a dot to explore.*
+*Your films appear in amber. Suggestions appear in green. Drag to rotate the 3D movie space, zoom in, and select a dot to explore.*
 
 Import a Letterboxd CSV, manage watched films, or add a mood and runtime limit. Search and suggestions show movie covers alongside titles. The catalogue includes recent releases, and film details link to their sources. Film history stays in your browser. No account or API key is needed.
 

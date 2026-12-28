@@ -623,7 +623,9 @@ footer {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: radial-gradient(ellipse at 50% 47%, #122330 0%, #0b131d 47%, #070c12 100%);
+  color-scheme: light;
+  color: #233149;
+  background: #fff;
   overflow: hidden
 }
 
@@ -642,11 +644,12 @@ footer {
 .space-title {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 15px;
-  color: #b8c9d4;
+  color: #233149;
   letter-spacing: -.3px
 }
 
 .space-top p {
+  color: #52647a;
   margin: 5px 0
 }
 
@@ -657,17 +660,26 @@ footer {
 }
 
 .space-controls button {
-  font-size: 10px;
-  background: #101b26b3;
-  color: #8299ab;
-  border: 1px solid #283d4f;
-  border-radius: 5px;
+  font-size: 11px;
+  background: #fff;
+  color: #344861;
+  border: 1px solid #bac8d8;
+  border-radius: 6px;
   padding: 7px 10px
 }
 
 .space-controls button[aria-pressed=true] {
-  color: var(--mint);
-  border-color: #4d8d7c
+  color: #2150a0;
+  background: #e8f0ff;
+  border-color: #87a5d9
+}
+
+.space-controls button:hover {
+  background: #f0f5fe
+}
+
+.space :focus-visible {
+  outline-color: #2150a0
 }
 
 #movie-map {
@@ -693,36 +705,39 @@ footer {
 .point-label {
   position: absolute;
   font-size: 10px;
-  background: #0d1822e8;
-  border: 1px solid #394839;
+  background: #fffbf1;
+  border: 1px solid #ceae75;
   border-radius: 4px;
   padding: 5px 7px;
-  color: var(--yellow);
+  color: #805008;
   white-space: nowrap;
   max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 4px 18px #0004
+  box-shadow: 0 2px 8px #23314920
 }
 
 .point-label.recommended {
-  color: var(--mint);
-  border-color: #285b4e
+  color: #086653;
+  background: #effaf6;
+  border-color: #88bfaf
 }
 
 .point-label.focused {
-  color: #e3edf5;
-  border-color: #5b6c7a
+  color: #233149;
+  background: #fff;
+  border-color: #9badc2
 }
 
 #space-tooltip {
   position: absolute;
   pointer-events: none;
-  background: #192733f5;
-  border: 1px solid #40576a;
+  background: #fff;
+  border: 1px solid #bac8d8;
   border-radius: 5px;
   padding: 8px 11px;
   font-size: 11px;
+  box-shadow: 0 2px 10px #23314924;
   z-index: 3
 }
 
@@ -737,7 +752,7 @@ footer {
 .legend {
   display: flex;
   gap: 18px;
-  color: #8094a7;
+  color: #425670;
   font-size: 10px
 }
 
@@ -749,31 +764,29 @@ footer {
 
 .legend i {
   display: inline-block;
-  background: #47697e;
-  width: 5px;
-  height: 5px;
+  background: #7691ad;
+  width: 7px;
+  height: 7px;
   border-radius: 50%
 }
 
 .legend .liked {
-  background: var(--yellow);
-  box-shadow: 0 0 8px #f3c66b44
+  background: #a66508
 }
 
 .legend .recommended {
-  background: var(--mint);
-  box-shadow: 0 0 8px #8aebc544
+  background: #08745f
 }
 
 .gesture-hint {
   font-size: 10px;
-  color: #4f697d;
+  color: #52647a;
   margin: 13px 0 0
 }
 
 .gesture-hint span {
   margin: 0 8px;
-  color: #304c60
+  color: #52647a
 }
 
 .space-about {
@@ -787,20 +800,21 @@ footer {
 }
 
 .space-about[open] {
-  background: #111d29f2;
-  border: 1px solid #2d4150;
+  background: #fff;
+  border: 1px solid #bac8d8;
   border-radius: 8px;
   padding: 15px;
-  text-align: left
+  text-align: left;
+  box-shadow: 0 3px 15px #23314924
 }
 
 .space-about p {
   font-size: 11px;
-  color: #91a7b8
+  color: #425670
 }
 
 .space-about summary {
-  color: #6d869a
+  color: #425670
 }
 
 dialog {

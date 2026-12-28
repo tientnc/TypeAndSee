@@ -522,6 +522,8 @@ async function boot() {
     engine = await new MovieEngine(metadata, new Float32Array(vectors)).initialize();
     profile = loadProfile();
     space = new MovieProjector($('movie-map'), engine.movies, openFilm);
+    $('rotate-space').setAttribute('aria-pressed', String(space.autoRotate));
+    $('rotate-space').disabled = false;
     for (const genre of [...new Set(engine.movies.flatMap(movie => movie.genres))].sort()) {
       const option = element('option', genre);
       option.value = genre;
